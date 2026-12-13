@@ -31,6 +31,7 @@
   <div>
     <h1>OKX Perp Funding &amp; Crowding Radar</h1>
     <p class="sub">USDT-margined perpetuals · annualized funding · OI/volume · funding &amp; carry cost calculator</p>
+    {{NAV}}
   </div>
   {{CTA_TOP}}
 </header>
@@ -69,6 +70,7 @@
       <label>Max OI/Vol<input id="fOiMax" type="number" min="0" step="0.05" placeholder="none"></label>
       <button id="csvBtn" type="button" class="primary">Export CSV</button>
     </div>
+    {{CTA_INLINE}}
     <p class="hint">Click a column to sort. Click a row to load it into the calculator. <span id="rowCount"></span></p>
     <div class="tablewrap">
       <table id="tbl">
@@ -124,6 +126,8 @@
   <h3>Where does the data come from?</h3>
   <p>Your browser requests OKX's public REST v5 endpoints (market tickers, funding rate, open interest) directly. No account, API key or backend is involved. If that request fails, a dated snapshot is shown and labelled SNAPSHOT (and STALE when older than 24 hours).</p>
 </section>
+
+{{PRODUCTS}}
 
 <footer>
   <p><strong>Public OKX data only. Not financial advice.</strong> Data comes from OKX's public, unauthenticated REST API and is fetched by your browser; nothing is stored or sent to us. This is an independent, unofficial tool and is not affiliated with or endorsed by OKX.</p>

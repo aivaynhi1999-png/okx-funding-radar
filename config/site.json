@@ -2,5 +2,36 @@
   "siteUrl": "https://aivaynhi1999-png.github.io/okx-funding-radar",
   "okxRefUrl": "",
   "cfBeaconToken": "",
-  "crossLinkUrl": "https://aivaynhi1999-png.github.io/pi-pioneer-toolkit/"
+  "crossLinkUrl": "https://aivaynhi1999-png.github.io/pi-pioneer-toolkit/",
+  "hubUrl": "https://aivaynhi1999-png.github.io/lipi-hub/",
+  "products": [
+    {
+      "id": "xhtos",
+      "name": "AI Automation Workflows Pack",
+      "price": "$29",
+      "url": "https://aivaynhi.gumroad.com/l/xhtos",
+      "pitch": "10 import-ready n8n & Make.com automation templates."
+    },
+    {
+      "id": "yogmhq",
+      "name": "Notion AI Operator OS",
+      "price": "$15",
+      "url": "https://aivaynhi.gumroad.com/l/yogmhq",
+      "pitch": "Ready-to-import Notion databases that connect projects, tasks and finances."
+    },
+    {
+      "id": "qqmzs",
+      "name": "AI Prompt Playbook 2026",
+      "price": "$19",
+      "url": "https://aivaynhi.gumroad.com/l/qqmzs",
+      "pitch": "105 structured prompts for sales, marketing, e-commerce, ops & coding."
+    },
+    {
+      "id": "qevkk",
+      "name": "Corporate AI Training Deck 2026",
+      "price": "$39",
+      "url": "https://aivaynhi.gumroad.com/l/qevkk",
+      "pitch": "Editable 28-slide AI workshop kit for HR, trainers & SMEs."
+    }
+  ]
 }

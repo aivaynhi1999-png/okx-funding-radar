@@ -32,14 +32,39 @@ const ctaCalc = REF ? '<a class="cta block" id="ctaCalc" href="' + esc(REF) + '"
 const disclosure = REF ? 'Disclosure: "Ad: Trade on OKX" is a referral link; the author may earn a commission if you sign up.' : 'This page currently contains no affiliate or referral links.';
 const analytics = CF ? '<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon=\'{"token": "' + CF + '"}\'></script>' : '';
 
+// ---- Own digital products (Gumroad) + bio link hub: no affiliate / exchange links ----
+const GUM_RE = /^https:\/\/aivaynhi\.gumroad\.com\/l\/[a-z0-9]+$/;
+const PRODUCTS = (cfg.products || []).filter((p) => p && GUM_RE.test(p.url));
+const HUB = /^https:\/\/[^\s"'<>]+\/$/.test(cfg.hubUrl || '') ? cfg.hubUrl : '';
+const utm = (u, c) => u + '?utm_source=funding_radar&utm_medium=cta&utm_campaign=' + c;
+function productsHtml(slug) {
+  if (!PRODUCTS.length) return '';
+  const c = 'footer_' + (slug || 'home');
+  return '<section class="card prods" id="gumroad-cta"><h2>Ready-made AI kits from the maker of this radar</h2><p class="fine">Our own digital products on Gumroad - instant download, no subscription, not trading advice.</p><div class="pgrid">' +
+    PRODUCTS.map((p) => '<a class="prod" href="' + esc(utm(p.url, c)) + '" rel="noopener" target="_blank" data-product="' + esc(p.id) + '"><b>' + esc(p.name) + '</b><span class="price">' + esc(p.price) + '</span><span>' + esc(p.pitch) + '</span><span class="go">Get it on Gumroad &rarr;</span></a>').join('') +
+    '</div>' + (HUB ? '<p class="fine">All free tools and products in one place: <a id="hub-link" href="' + esc(HUB) + '" rel="noopener" target="_blank">lipi hub</a>.</p>' : '') + '</section>';
+}
+function inlineCta(slug) {
+  const p = PRODUCTS[0]; if (!p) return '';
+  return '<p class="upsell" id="cta-inline">Tired of exporting by hand? <a href="' + esc(utm(p.url, 'inline_' + (slug || 'home'))) + '" rel="noopener" target="_blank" data-product="' + esc(p.id) + '">' + esc(p.name) + '</a> - ' + esc(p.pitch) + ' (' + esc(p.price) + ')</p>';
+}
+const SUBPAGES = [
+  { slug: 'funding-rate-apr-calculator', nav: 'Funding APR calculator' },
+  { slug: 'okx-perpetual-funding-guide', nav: 'OKX funding guide' },
+  { slug: 'crypto-crowding-indicator', nav: 'Crowding indicator' }
+];
+function navHtml(prefix, cur) {
+  return '<nav class="sitenav" aria-label="Site"><a href="' + prefix + '"' + (cur === '' ? ' aria-current="page"' : '') + '>Radar &amp; calculator</a>' +
+    SUBPAGES.map((p) => '<a href="' + prefix + p.slug + '/"' + (cur === p.slug ? ' aria-current="page"' : '') + '>' + esc(p.nav) + '</a>').join('') + '</nav>';
+}
 function fill(t, map) { return t.replace(/\{\{(\w+)\}\}/g, (m, k) => { if (!(k in map)) throw new Error('unknown placeholder ' + k); return map[k]; }); }
 
 fs.rmSync(DIST, { recursive: true, force: true });
 fs.mkdirSync(DIST, { recursive: true });
 const tpl = fs.readFileSync(path.join(ROOT, 'src', 'index.template.html'), 'utf8');
-fs.writeFileSync(path.join(DIST, 'index.html'), fill(tpl, { TITLE: esc(TITLE), DESC: esc(DESC), SITE: SITE, JSONLD_APP: jsonLd(app), JSONLD_FAQ: jsonLd(faqLd), CTA_TOP: ctaTop, CTA_CALC: ctaCalc, DISCLOSURE: disclosure, ANALYTICS: analytics }));
+fs.writeFileSync(path.join(DIST, 'index.html'), fill(tpl, { TITLE: esc(TITLE), DESC: esc(DESC), SITE: SITE, JSONLD_APP: jsonLd(app), JSONLD_FAQ: jsonLd(faqLd), CTA_TOP: ctaTop, NAV: navHtml('./', ''), CTA_INLINE: inlineCta(''), PRODUCTS: productsHtml(''), CTA_CALC: ctaCalc, DISCLOSURE: disclosure, ANALYTICS: analytics }));
 
-for (const f of ['app.js', 'styles.css', 'favicon.svg']) fs.copyFileSync(path.join(ROOT, 'src', f), path.join(DIST, f));
+for (const f of ['app.js', 'apr.js', 'styles.css', 'favicon.svg']) fs.copyFileSync(path.join(ROOT, 'src', f), path.join(DIST, f));
 if (fs.existsSync(path.join(ROOT, 'src', 'og.png'))) fs.copyFileSync(path.join(ROOT, 'src', 'og.png'), path.join(DIST, 'og.png'));
 const snap = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'sample_pulse.json'), 'utf8'));
 if (!Array.isArray(snap.rows) || snap.rows.length < 50) throw new Error('snapshot has too few rows');
@@ -51,5 +76,7 @@ fs.writeFileSync(path.join(DIST, '404.html'), '<!doctype html>\n<html lang="en">
 
 fs.writeFileSync(path.join(DIST, 'robots.txt'), 'User-agent: *\nAllow: /\n\nSitemap: ' + SITE + '/sitemap.xml\n');
 const lastmod = new Date().toISOString().slice(0, 10);
-fs.writeFileSync(path.join(DIST, 'sitemap.xml'), '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n  <url><loc>' + SITE + '/</loc><lastmod>' + lastmod + '</lastmod><changefreq>daily</changefreq><priority>1.0</priority></url>\n</urlset>\n');
+const subUrls = require('./pages.js').buildPages({ SITE, DIST, esc, jsonLd, snap, navHtml, productsHtml, SUBPAGES, disclosure, analytics });
+fs.writeFileSync(path.join(DIST, 'sitemap.xml'), '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n  <url><loc>' + SITE + '/</loc><lastmod>' + lastmod + '</lastmod><changefreq>daily</changefreq><priority>1.0</priority></url>\n' +
+  subUrls.map((u) => '  <url><loc>' + u + '</loc><lastmod>' + lastmod + '</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>\n').join('') + '</urlset>\n');
 console.log('built ' + DIST + ' site=' + SITE + ' affiliate=' + (REF ? 'ON' : 'off') + ' analytics=' + (CF ? 'ON' : 'off') + ' snapshot_rows=' + snap.rows.length);

@@ -83,6 +83,28 @@ const BAD = '/NaN|undefined|Infinity|\\[object/';
       assert.ok(/Page not found/.test(await p2.ev('document.title'))); assert.strictEqual(await p2.ev('document.querySelector("a").href'), site + '/');
       assert.ok(await p2.ev('getComputedStyle(document.body).backgroundColor==="rgb(11, 15, 20)"')); assert.deepStrictEqual(p2.errors.filter((e) => !/404/.test(e)), []);
     });
+    await t('home: Gumroad CTA (4 products + hub) and inline CTA render; nav links to 3 SEO pages', async () => {
+      assert.strictEqual(await pg.ev('document.querySelectorAll("#gumroad-cta a.prod").length'), 4); assert.strictEqual(await pg.ev('!!document.getElementById("hub-link") && !!document.getElementById("cta-inline")'), true);
+      assert.strictEqual(await pg.ev('document.querySelectorAll(".sitenav a").length'), 4);
+    });
+    const p4 = await br.page();
+    await p4.goto(site + '/funding-rate-apr-calculator/', 'document.body && document.body.getAttribute("data-ready")');
+    await t('APR calculator page: defaults 0.01%/8h -> 10.95% APR, 0.1 USDT/settlement, 9 USDT over 30d, reverse 10.95% -> 0.01%', async () => {
+      const raw = (id) => p4.ev('Number(document.getElementById("' + id + '").getAttribute("data-raw"))');
+      assert.ok(Math.abs(await raw('aApr') - 10.95) < 1e-9); assert.ok(Math.abs(await raw('aPerSettle') - 0.1) < 1e-12); assert.ok(Math.abs(await raw('aHold') - 9) < 1e-9); assert.ok(Math.abs(await raw('aRev') - 0.01) < 1e-12); assert.ok(Math.abs(await raw('aPerDay') - 3) < 1e-12);
+      assert.ok(await p4.ev('getComputedStyle(document.body).backgroundColor==="rgb(11, 15, 20)"'));
+    });
+    await t('APR calculator: bad inputs show "-" (never NaN/Infinity); XSS-free', async () => {
+      for (const [id, v] of [['aInt', '0'], ['aInt', '-1'], ['aRate', 'abc'], ['aRate', '1e308'], ['aNotional', '-5'], ['aDays', '1e308'], ['aTarget', '']]) { await p4.set(id, v); assert.strictEqual(await p4.ev('(' + BAD + ').test(document.getElementById("aprOut").innerText)'), false, id + '=' + v); }
+      assert.deepStrictEqual(p4.errors, []); assert.deepStrictEqual(p4.reqFail, []);
+    });
+    for (const sp of ['okx-perpetual-funding-guide', 'crypto-crowding-indicator']) {
+      const px = await br.page(); await px.goto(site + '/' + sp + '/', 'document.readyState==="complete"');
+      await t(sp + ': renders with stylesheet, 4 Gumroad cards, no errors/NaN', async () => {
+        assert.ok(await px.ev('getComputedStyle(document.body).backgroundColor==="rgb(11, 15, 20)"')); assert.strictEqual(await px.ev('document.querySelectorAll("#gumroad-cta a.prod").length'), 4);
+        assert.strictEqual(await px.ev('(' + BAD + ').test(document.body.innerText)'), false); assert.deepStrictEqual(px.errors, []); assert.deepStrictEqual(px.reqFail, []);
+      });
+    }
     const p3 = await br.page();
     await p3.goto(site + '/?offline=1&x=%22%3E%3Cimg%20src%3Dx%3E', 'document.body && document.body.getAttribute("data-ready")');
     await t('odd query strings do not crash the app', async () => { assert.strictEqual(await p3.ev('document.body.getAttribute("data-ready")'), '1'); assert.deepStrictEqual(p3.errors, []); });
