@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{TITLE}}</title>
+<meta name="description" content="{{DESC}}">
+<link rel="canonical" href="{{SITE}}/">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<meta name="theme-color" content="#0b0f14">
+<link rel="icon" href="{{SITE}}/favicon.svg" type="image/svg+xml">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="OKX Perp Funding Radar">
+<meta property="og:title" content="{{TITLE}}">
+<meta property="og:description" content="{{DESC}}">
+<meta property="og:url" content="{{SITE}}/">
+<meta property="og:image" content="{{SITE}}/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:locale" content="en_US">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="{{TITLE}}">
+<meta name="twitter:description" content="{{DESC}}">
+<meta name="twitter:image" content="{{SITE}}/og.png">
+<link rel="stylesheet" href="styles.css">
+<script type="application/ld+json">{{JSONLD_APP}}</script>
+<script type="application/ld+json">{{JSONLD_FAQ}}</script>
+</head>
+<body>
+<header class="top">
+  <div>
+    <h1>OKX Perp Funding &amp; Crowding Radar</h1>
+    <p class="sub">USDT-margined perpetuals · annualized funding · OI/volume · funding &amp; carry cost calculator</p>
+  </div>
+  {{CTA_TOP}}
+</header>
+
+<section class="status" aria-live="polite">
+  <span id="srcBadge" class="badge">Loading…</span>
+  <span id="srcTime"></span>
+  <button id="refreshBtn" type="button">Refresh live data</button>
+</section>
+
+<section class="stats" id="stats"></section>
+
+<main class="grid">
+  <section class="card" id="radar">
+    <h2>Market radar</h2>
+    <div class="filters">
+      <label>Search <input id="fSearch" type="search" placeholder="BTC, ETH…" autocomplete="off"></label>
+      <label>Min 24h volume
+        <select id="fVol">
+          <option value="0">Any</option>
+          <option value="100000">$100K</option>
+          <option value="1000000" selected>$1M</option>
+          <option value="10000000">$10M</option>
+          <option value="100000000">$100M</option>
+        </select>
+      </label>
+      <label>Funding side
+        <select id="fSide">
+          <option value="all">All</option>
+          <option value="pos">Positive (longs pay)</option>
+          <option value="neg">Negative (shorts pay)</option>
+        </select>
+      </label>
+      <label>Min |annual funding| %<input id="fAbsAnn" type="number" min="0" step="1" value="0"></label>
+      <label>Min OI/Vol<input id="fOiMin" type="number" min="0" step="0.05" value="0"></label>
+      <label>Max OI/Vol<input id="fOiMax" type="number" min="0" step="0.05" placeholder="none"></label>
+      <button id="csvBtn" type="button" class="primary">Export CSV</button>
+    </div>
+    <p class="hint">Click a column to sort. Click a row to load it into the calculator. <span id="rowCount"></span></p>
+    <div class="tablewrap">
+      <table id="tbl">
+        <thead><tr>
+          <th data-k="sym">Symbol</th>
+          <th data-k="last" class="num">Last</th>
+          <th data-k="chg24h_pct" class="num">24h %</th>
+          <th data-k="vol24h_usd" class="num">24h Vol (USD)</th>
+          <th data-k="oi_usd" class="num">OI (USD)</th>
+          <th data-k="oi_vol_ratio" class="num">OI/Vol</th>
+          <th data-k="funding_rate" class="num">Funding / period</th>
+          <th data-k="funding_interval_h" class="num">Interval</th>
+          <th data-k="funding_ann_pct" class="num">Annualized</th>
+          <th data-k="crowding">Crowding</th>
+        </tr></thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card" id="calc">
+    <h2>Funding &amp; carry cost calculator</h2>
+    <form id="calcForm" autocomplete="off" onsubmit="return false">
+      <label>Market (optional)<input id="cSym" type="text" placeholder="click a row"></label>
+      <label>Side
+        <select id="cSide"><option value="long">Long</option><option value="short">Short</option></select>
+      </label>
+      <label>Position notional (USDT)<input id="cNotional" type="number" min="0" step="any" value="1000"></label>
+      <label>Leverage (x)<input id="cLev" type="number" min="1" max="125" step="any" value="5"></label>
+      <label>Funding rate per period (%)<input id="cRate" type="number" step="any" value="0.01"></label>
+      <label>Funding interval (hours)<input id="cInterval" type="number" min="0.25" step="any" value="8"></label>
+      <label>Holding time (hours)<input id="cHours" type="number" min="0" step="any" value="72"></label>
+      <label>Entry price (optional)<input id="cEntry" type="number" min="0" step="any" placeholder="for liq. estimate"></label>
+      <label>Maintenance margin rate (%)<input id="cMmr" type="number" min="0" step="any" value="0.5"></label>
+      <label>Taker fee per side (%)<input id="cFee" type="number" min="0" step="any" value="0.05"></label>
+    </form>
+    <div id="calcOut" class="calcout"></div>
+    <p class="fine">Assumes the funding rate stays constant (it does not in reality; OKX re-computes it each period). Settlement count depends on your entry time, so a range is shown. Liquidation is a simplified isolated-margin estimate ignoring fees, tiered maintenance margin and mark/last price differences. Check your real fee tier and OKX's instrument rules.</p>
+    {{CTA_CALC}}
+  </section>
+</main>
+
+<section class="card about" id="guide">
+  <h2>How to read funding &amp; crowding</h2>
+  <h3>What is a perpetual swap funding rate?</h3>
+  <p>Perpetual swaps have no expiry, so exchanges use periodic funding payments between long and short holders to keep the contract price near the index price. When the funding rate is positive, longs pay shorts; when it is negative, shorts pay longs. The payment equals position notional × funding rate per settlement.</p>
+  <h3>How is annualized funding calculated here?</h3>
+  <p>Annualized funding = funding rate per period × (8,760 ÷ funding interval in hours) × 100. This is simple (non-compounded) annualization of the <em>current</em> rate; real funding changes every period, so treat it as a snapshot of positioning cost, not a forecast.</p>
+  <h3>What do the Crowding tags mean?</h3>
+  <p>Descriptive labels only: |annualized funding| of at least 50% is tagged Extreme and at least 20% Elevated, with the paying side noted (long or short). A high value means one side currently pays a lot to hold its position; it is not a buy or sell signal.</p>
+  <h3>What is OI/Vol?</h3>
+  <p>Open interest (USD) divided by 24h traded volume (USD). Low values mean positions turn over quickly relative to what is held; high values mean a lot of notional is being held relative to daily trading.</p>
+  <h3>Where does the data come from?</h3>
+  <p>Your browser requests OKX's public REST v5 endpoints (market tickers, funding rate, open interest) directly. No account, API key or backend is involved. If that request fails, a dated snapshot is shown and labelled SNAPSHOT (and STALE when older than 24 hours).</p>
+</section>
+
+<footer>
+  <p><strong>Public OKX data only. Not financial advice.</strong> Data comes from OKX's public, unauthenticated REST API and is fetched by your browser; nothing is stored or sent to us. This is an independent, unofficial tool and is not affiliated with or endorsed by OKX.</p>
+  <p class="fine">Derivatives trading is high risk and is not available in every jurisdiction. Check the exchange's terms and your local rules before trading. {{DISCLOSURE}}</p>
+  <p class="fine">More free tools: <a href="https://aivaynhi1999-png.github.io/pi-pioneer-toolkit/" rel="noopener">Pi Pioneer Toolkit</a> — Pi Network (PI) DataLab earnings, price-risk and currency converter calculators.</p>
+  {{ANALYTICS}}
+</footer>
+
+<script src="app.js"></script>
+</body>
+</html>
