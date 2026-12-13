@@ -22,7 +22,7 @@ async function launch() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'okxfr-chrome-'));
   const proc = cp.spawn(CHROME, ['--headless=new', '--no-sandbox', '--disable-gpu', '--disable-dev-shm-usage', '--remote-debugging-port=0', '--user-data-dir=' + dir, '--window-size=1280,900', 'about:blank'], { stdio: 'ignore' });
   let info = null;
-  for (let i = 0; i < 100 && !info; i++) { await new Promise((r) => setTimeout(r, 100)); try { const l = fs.readFileSync(path.join(dir, 'DevToolsActivePort'), 'utf8').split('\n'); if (l[0] && l[1]) info = l; } catch (e) { /* not yet */ } }
+  for (let i = 0; i < 300 && !info; i++) /* up to 30s: cold CI runners can be slow to start Chrome */ { await new Promise((r) => setTimeout(r, 100)); try { const l = fs.readFileSync(path.join(dir, 'DevToolsActivePort'), 'utf8').split('\n'); if (l[0] && l[1]) info = l; } catch (e) { /* not yet */ } }
   if (!info) { proc.kill(); throw new Error('Chrome did not start'); }
   const ws = new WebSocket('ws://127.0.0.1:' + info[0] + info[1]);
   await new Promise((res, rej) => { ws.onopen = res; ws.onerror = () => rej(new Error('ws error')); });
