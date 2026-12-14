@@ -28,7 +28,7 @@ function buildPages(o) {
       '<p class="fine">Back to the full <a href="../">funding &amp; carry cost calculator</a>.</p></main>\n' + productsHtml(p.slug) + '\n' +
       '<footer>\n  <p><strong>Not financial advice. Not affiliated with OKX.</strong> This is an independent, unofficial calculator that uses only numbers you type. It is not linked to, endorsed by or connected with OKX or any exchange.</p>\n' +
       '  <p class="fine">Derivatives trading is high risk and is not available in every jurisdiction. Check the exchange\'s terms and your local rules before trading. ' + disclosure + '</p>\n' +
-      '  <p class="fine">More free tools: <a href="https://aivaynhi1999-png.github.io/pi-pioneer-toolkit/" rel="noopener">Pi Pioneer Toolkit</a> - Pi Network (PI) DataLab earnings, price-risk and currency converter calculators.</p>\n  ' + analytics + '\n</footer>\n' +
+      '  <p class="fine">More free tools: <a href="https://aivaynhi1999-png.github.io/pi-pioneer-toolkit/" rel="noopener">Pi Pioneer Toolkit</a> - Pi Network (PI) DataLab earnings, price-risk and currency converter calculators.</p>\n  <p class="fine pioneer-note">Pioneers: DM <a href="https://x.com/lipiDaiViet" rel="noopener">@lipiDaiViet</a> for community pricing</p>\n  ' + analytics + '\n</footer>\n' +
       (p.script ? '<script src="../' + p.script + '"><\/script>\n' : '') + '</body>\n</html>\n';
     const d = path.join(DIST, p.slug); fs.mkdirSync(d, { recursive: true }); fs.writeFileSync(path.join(d, 'index.html'), html); urls.push(url);
   }
