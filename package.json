@@ -2,11 +2,10 @@
   "name": "okx-funding-radar",
   "version": "0.1.0",
   "private": true,
-  "description": "Static OKX perp funding & crowding radar + funding cost calculator. $0 hosting (GitHub Pages).",
+  "description": "Static perp funding & carry cost calculator. Runs on user-typed numbers only; no exchange data. $0 hosting (GitHub Pages).",
   "scripts": {
-    "snapshot": "node scripts/fetch_snapshot.js",
     "build": "node scripts/build.js",
     "test": "node tests/test_core.js && node tests/test_build.js && node tests/test_dom.js",
-    "test:live": "node tests/test_live.js"
+    "test:live": "node tests/test_live_site.js"
   }
 }

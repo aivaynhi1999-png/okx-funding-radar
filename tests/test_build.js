@@ -12,7 +12,7 @@ const SUBS = ['funding-rate-apr-calculator', 'okx-perpetual-funding-guide', 'cry
 const GUM = ['xhtos', 'yogmhq', 'qqmzs', 'qevkk'];
 
 const def = build({ SITE_URL: undefined, OKX_REF_URL: undefined, CF_BEACON_TOKEN: undefined });
-const on = build({ OKX_REF_URL: 'https://okx.example/join/TEST', CF_BEACON_TOKEN: 'a'.repeat(32) });
+const on = build({ CF_BEACON_TOKEN: 'a'.repeat(32) });
 
 t('default build targets the GitHub Pages subpath', () => {
   const h = rd(def, 'index.html');
@@ -21,14 +21,14 @@ t('default build targets the GitHub Pages subpath', () => {
   assert.ok(h.includes('content="' + LIVE + '/og.png"'));
 });
 t('required files exist (index, assets, 404, .nojekyll, robots, sitemap, og.png)', () => {
-  ['index.html', 'app.js', 'styles.css', 'favicon.svg', 'og.png', 'sample_pulse.json', '404.html', '.nojekyll', 'robots.txt', 'sitemap.xml'].forEach((f) => assert.ok(fs.existsSync(path.join(def, f)), f));
+  ['index.html', 'app.js', 'apr.js', 'crowd.js', 'styles.css', 'favicon.svg', 'og.png', '404.html', '.nojekyll', 'robots.txt', 'sitemap.xml'].forEach((f) => assert.ok(fs.existsSync(path.join(def, f)), f));
 });
 t('robots.txt allows crawl and points at the subpath sitemap', () => {
   const r = rd(def, 'robots.txt'); assert.ok(/User-agent: \*/.test(r) && /Allow: \//.test(r) && r.includes('Sitemap: ' + LIVE + '/sitemap.xml'));
 });
 t('sitemap.xml is valid, lists the subpath home with a real date', () => {
   const s = rd(def, 'sitemap.xml'); assert.ok(s.startsWith('<?xml') && s.includes('<loc>' + LIVE + '/</loc>'));
-  assert.ok(/<lastmod>\d{4}-\d{2}-\d{2}<\/lastmod>/.test(s)); assert.strictEqual((s.match(/<url>/g) || []).length, 4);
+  assert.ok(/<lastmod>\d{4}-\d{2}-\d{2}<\/lastmod>/.test(s) && !/daily/.test(s)); assert.strictEqual((s.match(/<url>/g) || []).length, 4);
   SUBS.forEach((p) => assert.ok(s.includes('<loc>' + LIVE + '/' + p + '/</loc>'), p));
 });
 t('404.html uses only absolute subpath URLs and is noindex', () => {
@@ -65,28 +65,35 @@ t('cross-link to Pi Pioneer Toolkit (EN) present exactly once with the exact URL
   const h = rd(def, 'index.html'); const m = h.match(/href="https:\/\/aivaynhi1999-png\.github\.io\/pi-pioneer-toolkit\/"/g);
   assert.strictEqual((m || []).length, 1); assert.ok(!/pi-pioneer-toolkit\/vi/.test(h));
 });
-t('affiliate hidden by default: no referral link, no Ad button, no placeholder', () => {
-  const h = rd(def, 'index.html'); assert.ok(!/okx\.com\/join/.test(h) && !/Ad: Trade on OKX/.test(h) && !/class="cta/.test(h) && !/sponsored/.test(h));
-  assert.ok(/contains no affiliate or referral links/.test(h)); assert.strictEqual(JSON.parse(fs.readFileSync(path.join(ROOT, 'config/site.json'), 'utf8')).okxRefUrl, '');
+t('no affiliate, referral or exchange link anywhere: no Ad button, no sponsored rel, okxRefUrl empty', () => {
+  ['index.html'].concat(SUBS.map((p) => p + '/index.html')).forEach((f) => { const h = rd(def, f); assert.ok(!/okx\.com\/join|Ad: Trade on OKX|class="cta|sponsored/.test(h), f); assert.ok(/contains no affiliate or referral links/.test(h), f); });
+  assert.strictEqual(JSON.parse(fs.readFileSync(path.join(ROOT, 'config/site.json'), 'utf8')).okxRefUrl, '');
 });
-t('affiliate ON when configured: 2 labelled links with rel=sponsored + disclosure', () => {
-  const h = rd(on, 'index.html'); assert.strictEqual((h.match(/rel="sponsored noopener noreferrer"/g) || []).length, 2);
-  assert.strictEqual((h.match(/href="https:\/\/okx\.example\/join\/TEST"/g) || []).length, 2); assert.ok(/Disclosure: "Ad: Trade on OKX" is a referral link/.test(h) && !/no affiliate or referral/.test(h));
+t('only okx.com links are the 2 documentation links (rel nofollow), none on SEO pages other than the guide', () => {
+  const hrefs = (f) => [...rd(def, f).matchAll(/href="(https?:\/\/[^"\/]*okx\.com[^"]*)"/gi)].map((m) => m[1]);
+  assert.deepStrictEqual(hrefs('index.html').sort(), ['https://www.okx.com/docs-v5/en/', 'https://www.okx.com/help/iv-introduction-to-perpetual-swap-funding-fee']);
+  assert.deepStrictEqual(hrefs('okx-perpetual-funding-guide/index.html').sort(), ['https://www.okx.com/docs-v5/en/', 'https://www.okx.com/help/iv-introduction-to-perpetual-swap-funding-fee']);
+  ['index.html', 'okx-perpetual-funding-guide/index.html'].forEach((f) => { [...rd(def, f).matchAll(/<a [^>]*href="https:\/\/www\.okx\.com[^>]*>/g)].forEach((m) => assert.ok(/rel="noopener nofollow"/.test(m[0]), m[0])); });
+  SUBS.filter((s) => s !== 'okx-perpetual-funding-guide').forEach((s) => assert.deepStrictEqual(hrefs(s + '/index.html'), [], s));
 });
+t('compliance: no OKX market data shipped (no snapshot JSON, no OKX API URL, no OKX API calls in any shipped JS), no table of markets, no market counts', () => {
+  assert.ok(!fs.existsSync(path.join(def, 'sample_pulse.json'))); assert.ok(!fs.existsSync(path.join(ROOT, 'data')));
+  walk(def).forEach((f) => { if (/\.png$/.test(f)) return; const s = fs.readFileSync(f, 'utf8'); const rel = path.relative(def, f);
+    assert.ok(!/okx\.com\/api|\/api\/v5|fetch\s*\(|XMLHttpRequest|WebSocket|sample_pulse|snapshot/i.test(s), 'market-data/network pattern in ' + rel);
+    assert.ok(!/id="radar"|id="tbody"|id="stats"|crowdTop|csvBtn|USDT perpetuals were listed|\d+ contracts|data-k="funding_ann_pct"/.test(s), 'radar/snapshot markup in ' + rel); });
+  ['scripts/fetch_snapshot.js', 'tests/test_live.js', 'data/sample_pulse.json'].forEach((f) => assert.ok(!fs.existsSync(path.join(ROOT, f)), f + ' must be gone'));
+  assert.ok(!/okx\.com\/api/.test(fs.readFileSync(path.join(ROOT, 'src/app.js'), 'utf8')));
+});
+t('required wording on every page: not affiliated with OKX + not (financial|investment) advice', () => {
+  ['index.html'].concat(SUBS.map((p) => p + '/index.html')).forEach((f) => { const h = rd(def, f); assert.ok(/Not affiliated with OKX/.test(h), f); assert.ok(/Not financial advice|not investment advice/.test(h), f); assert.ok(!/live radar|OKX Perp Funding Radar|Public OKX data only/.test(h), f); });
+  assert.ok(/formulas follow the public OKX documentation/.test(rd(def, 'index.html')) && /Formula source/.test(rd(def, 'index.html')));
+});
+t('build refuses an exchange/affiliate URL in okxRefUrl', () => { assert.throws(() => build({ OKX_REF_URL: 'https://okx.example/join/TEST' })); });
+t('GitHub workflow has no schedule cron and no OKX snapshot fetch step', () => { const y = fs.readFileSync(path.join(ROOT, '.github/workflows/pages.yml'), 'utf8'); assert.ok(!/schedule|cron|fetch_snapshot|okx\.com/i.test(y)); });
 t('analytics beacon only when a token is configured', () => {
   assert.ok(!/cloudflareinsights/.test(rd(def, 'index.html'))); assert.ok(rd(on, 'index.html').includes('data-cf-beacon'));
 });
-t('build rejects unsafe config (http / javascript: ref link, bad token)', () => {
-  ['javascript:alert(1)', 'http://x.example/a', 'https://x.example/"onmouseover="a'].forEach((v) => assert.throws(() => build({ OKX_REF_URL: v })));
-  assert.throws(() => build({ CF_BEACON_TOKEN: 'nothex' }));
-});
-t('footer carries the not-financial-advice + unofficial-tool disclaimers', () => {
-  const h = rd(def, 'index.html'); assert.ok(/Not financial advice/.test(h) && /not affiliated with or endorsed by OKX/.test(h));
-});
-t('snapshot is valid and not absurdly old (<= 3 days at build time)', () => {
-  const s = JSON.parse(rd(def, 'sample_pulse.json')); assert.ok(s.rows.length >= 400);
-  const ms = Date.parse(String(s.snapshot_time_utc).replace(' UTC', 'Z').replace(' ', 'T')); assert.ok(isFinite(ms) && Date.now() - ms < 3 * 864e5, 'snapshot age ms ' + (Date.now() - ms));
-});
+t('build rejects unsafe config (bad analytics token)', () => { assert.throws(() => build({ CF_BEACON_TOKEN: 'nothex' })); });
 t('no secrets / forbidden paths in anything that would be committed', () => {
   const pats = [/gh[pousr]_[A-Za-z0-9]{20,}/, /github_pat_[A-Za-z0-9_]{20,}/, /AKIA[0-9A-Z]{16}/, /-----BEGIN [A-Z ]*PRIVATE KEY-----/, /sk-[A-Za-z0-9]{24,}/, /(api[_-]?key|secret|passphrase|password|bearer)["']?\s*[:=]\s*["'][^"']{8,}/i];
   const forbidden = [['okx', 'scan'].join('-'), ['cu', 'strategy'].join('-')];
@@ -116,17 +123,17 @@ t('SEO sub-pages: every relative href/src resolves; no root-absolute paths', () 
     assert.ok(!r.startsWith('/'), r); if (r.startsWith(LIVE + '/')) { const q = r.slice(LIVE.length + 1) || 'index.html'; assert.ok(fs.existsSync(path.join(def, q)), 'missing ' + q); }
     else if (!/^(https?:|#|mailto:)/.test(r)) assert.ok(fs.existsSync(path.join(def, p, r)), p + ' missing ' + r); }); });
 });
-t('crowding + guide pages use real snapshot numbers (interval counts, top-10 table)', () => {
-  const snap = JSON.parse(rd(def, 'sample_pulse.json')); const iv = {}; snap.rows.forEach((r) => { iv[r.funding_interval_h] = (iv[r.funding_interval_h] || 0) + 1; });
-  const g = rd(def, 'okx-perpetual-funding-guide/index.html'); assert.ok(g.includes(snap.rows.length + ' USDT perpetuals')); Object.keys(iv).forEach((k) => assert.ok(g.includes(iv[k] + ' every ' + k + 'h'), k));
-  const c = rd(def, 'crypto-crowding-indicator/index.html'); const tb = /<tbody>([\s\S]*?)<\/tbody>/.exec(c.slice(c.indexOf('id="crowdTop"')))[1]; assert.strictEqual((tb.match(/<tr>/g) || []).length, 10);
+t('guide, crowding and APR pages: formula-derived tables only', () => {
+  const g = rd(def, 'okx-perpetual-funding-guide/index.html'); assert.ok(/every 8 hours \(00:00, 08:00 and 16:00 UTC\) by default/.test(g) && /illustrative inputs, not market data/.test(g));
+  const c = rd(def, 'crypto-crowding-indicator/index.html'); const tb = /<tbody>([\s\S]*?)<\/tbody>/.exec(c.slice(c.indexOf('id="crowdEx"')))[1]; assert.strictEqual((tb.match(/<tr>/g) || []).length, 5);
+  assert.ok(tb.includes('<td>0.01%</td><td class="num">10.95%</td><td>Normal</td><td class="num">87.60%</td><td>Extreme (longs pay)</td>'), tb.slice(0, 200));
   const a = rd(def, 'funding-rate-apr-calculator/index.html'); assert.ok(a.includes('<td>0.01%</td><td class="num">10.95%</td><td class="num">21.90%</td><td class="num">87.60%</td>'));
 });
-t('Gumroad CTA on all 4 pages: 4 verified product links + hub, inline CTA on home; still 0 exchange affiliate links', () => {
+t('Gumroad CTA on all 4 pages: 4 verified product links, no hub link, inline CTA on home; still 0 exchange affiliate links', () => {
   ['index.html'].concat(SUBS.map((p) => p + '/index.html')).forEach((f) => { const h = rd(def, f); const sec = h.slice(h.indexOf('id="gumroad-cta"'));
     assert.strictEqual((h.match(/id="gumroad-cta"/g) || []).length, 1, f);
     GUM.forEach((id) => assert.ok(new RegExp('href="https://aivaynhi\\.gumroad\\.com/l/' + id + '\\?utm_source=funding_radar&amp;utm_medium=cta&amp;utm_campaign=footer_[a-z-]+"').test(sec), id + ' ' + f));
-    assert.ok(sec.includes('id="hub-link" href="https://aivaynhi1999-png.github.io/lipi-hub/"'), f);
+    assert.ok(!/lipi-hub|hub-link/.test(h), 'hub link must be off: ' + f);
     assert.ok(!/okx\.com\/join|sponsored|class="cta/.test(h), 'exchange affiliate in ' + f);
     assert.strictEqual((h.match(/href="https:\/\/aivaynhi1999-png\.github\.io\/pi-pioneer-toolkit\/"/g) || []).length, 1, f); });
   assert.ok(/id="cta-inline">[\s\S]*?gumroad\.com\/l\/xhtos\?utm_source=funding_radar&amp;utm_medium=cta&amp;utm_campaign=inline_home/.test(rd(def, 'index.html')));

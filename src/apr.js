@@ -20,6 +20,8 @@
     set("aPerSettle", perSettle, perSettle == null ? "" : f(perSettle, 4) + " USDT");
     set("aHold", hold, hold == null ? "" : f(hold, 2) + " USDT");
     set("aRev", rev, rev == null ? "" : f(rev, 5) + "%");
+    var lab = aprPct == null ? null : (Math.abs(aprPct) >= 50 ? "Extreme" : Math.abs(aprPct) >= 20 ? "Elevated" : "Normal") + (Math.abs(aprPct) >= 20 ? (aprPct > 0 ? " (longs pay)" : " (shorts pay)") : "");
+    $("aLabel").textContent = lab == null ? "-" : lab;
   }
   ["aRate", "aInt", "aNotional", "aDays", "aTarget"].forEach(function (id) { $(id).addEventListener("input", run); });
   run(); document.body.setAttribute("data-ready", "1");

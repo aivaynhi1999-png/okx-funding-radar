@@ -33,18 +33,19 @@ async function launch() {
     async page() {
       const { targetId } = await send('Target.createTarget', { url: 'about:blank' });
       const { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true });
-      const errors = [], reqFail = [];
+      const errors = [], reqFail = [], requests = [];
       handlers.push((d) => {
         if (d.sessionId !== sessionId) return;
         if (d.method === 'Runtime.exceptionThrown') errors.push('exception: ' + (d.params.exceptionDetails.exception && d.params.exceptionDetails.exception.description || d.params.exceptionDetails.text));
         if (d.method === 'Runtime.consoleAPICalled' && d.params.type === 'error') errors.push('console.error: ' + d.params.args.map((a) => a.value || a.description).join(' '));
         if (d.method === 'Log.entryAdded' && d.params.entry.level === 'error') errors.push('log: ' + d.params.entry.text + ' ' + (d.params.entry.url || ''));
+        if (d.method === 'Network.requestWillBeSent') requests.push(d.params.request.url);
         if (d.method === 'Network.loadingFailed') reqFail.push(d.params.errorText + ' ' + d.params.requestId);
       });
       for (const m of ['Runtime.enable', 'Log.enable', 'Page.enable', 'Network.enable']) await send(m, {}, sessionId);
       const ev = async (expression) => { const r = await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true }, sessionId); if (r.exceptionDetails) throw new Error('eval: ' + (r.exceptionDetails.exception && r.exceptionDetails.exception.description || r.exceptionDetails.text)); return r.result.value; };
       return {
-        errors, reqFail, ev,
+        errors, reqFail, requests, ev,
         async goto(url, readyExpr, timeoutMs) { await send('Page.navigate', { url }, sessionId); const t0 = Date.now(); for (;;) { try { if (await ev(readyExpr || 'document.readyState==="complete"')) return; } catch (e) { /* page not ready */ } if (Date.now() - t0 > (timeoutMs || 20000)) throw new Error('timeout waiting for ' + readyExpr + ' at ' + url); await new Promise((r) => setTimeout(r, 100)); } },
         async set(id, v) { return ev('(()=>{const e=document.getElementById(' + JSON.stringify(id) + ');e.value=' + JSON.stringify(String(v)) + ';e.dispatchEvent(new Event("input",{bubbles:true}));return e.value})()'); }
       };

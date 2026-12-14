@@ -2,8 +2,6 @@ name: Build, test and deploy to GitHub Pages
 on:
   push:
     branches: [main]
-  schedule:
-    - cron: '23 0 * * *'   # daily rebuild with a fresh OKX snapshot (07:23 Asia/Saigon)
   workflow_dispatch:
 permissions:
   contents: read
@@ -23,8 +21,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Refresh fallback snapshot (public OKX API, no secrets; keeps committed snapshot on failure)
-        run: node scripts/fetch_snapshot.js
       - name: Build
         run: node scripts/build.js
       - name: Tests (core + build/SEO/subpath/secrets + headless Chrome)
